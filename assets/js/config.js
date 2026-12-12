@@ -8,8 +8,11 @@ window.CLINOVA_CONFIG = {
      Mientras esté vacío, la tienda funciona sola: usa catalogo.js y los
      pedidos se guardan en el navegador del cliente y se envían por WhatsApp.
 
-     Cuando la app esté lista, pon aquí la URL de su API, por ejemplo:
-       API_URL: 'https://app.clinova.com.gt/api/tienda.php'
+     Con la URL del sistema CLINOVA (repo servimedic), los pedidos llegan a
+     Pedidos → pestaña "En línea". Ejemplo:
+       API_URL: 'https://TU-SISTEMA/api/tienda.php'
+     Si el sistema no responde, el pedido se envía por WhatsApp como antes.
+     El catálogo y los precios salen de api/tienda_catalogo.json del sistema.
      La tienda llamará a:
        GET  API_URL?a=catalogo            → { categorias, productos }
        POST API_URL?a=pedido              → { ok, numero, total, ... }
@@ -54,7 +57,7 @@ window.CLINOVA_CONFIG = {
      Los cupones se validan en el servidor, así que el campo solo aparece
      cuando API_URL está configurado.
   ----------------------------------------------------------------------- */
-  CUPONES: true,
+  CUPONES: false,
 
   /* --- Prefijo del número de pedido (CL-AAMMDD-XXXX) ------------------ */
   PREFIJO_PEDIDO: 'CL',

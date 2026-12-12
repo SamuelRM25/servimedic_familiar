@@ -83,7 +83,8 @@
             body: opts.body ? JSON.stringify(opts.body) : undefined,
             signal: ctrl ? ctrl.signal : undefined
         }).then(function (r) {
-            return r.json().catch(function () { return { ok: false, error: 'Respuesta inválida del servidor' }; });
+            return r.json().catch(function () { return { ok: false, error: 'Respuesta inválida del servidor' }; })
+                .then(function (j) { if (j && typeof j === 'object') j._status = r.status; return j; });
         }).finally(function () { if (timer) clearTimeout(timer); });
     }
 
@@ -767,7 +768,12 @@
             api('pedido', { body: { items: items, cupon: S.cupon ? S.cupon.codigo : '', cliente: cliente, nota: S.cart.nota, website: d.hp } })
                 .then(function (r) {
                     fin();
-                    if (!r || !r.ok) {
+                    // Si el sistema falla (error del servidor), el pedido no se pierde: sale por WhatsApp
+                    if (!r || (!r.ok && (!r._status || r._status >= 500))) {
+                        finalizarPedido(construirPedido(generarNumero(), cliente, null), false);
+                        return;
+                    }
+                    if (!r.ok) {
                         $('#coAlert').innerHTML = '<div class="form-alert">' + esc((r && (r.error || r.mensaje)) || 'No pudimos registrar tu pedido. Intenta de nuevo.') + '</div>';
                         if (r && r.recargar) cargarCatalogo().then(function () { sanearCarrito(true); renderTienda(); $('#coSummary').innerHTML = resumenHTML(); });
                         return;
@@ -775,8 +781,9 @@
                     finalizarPedido(construirPedido(r.numero || generarNumero(), cliente, r), true);
                 })
                 .catch(function () {
+                    // Sin conexión con el sistema: se envía por WhatsApp como antes
                     fin();
-                    $('#coAlert').innerHTML = '<div class="form-alert">No hay conexión con el servidor. Revisa tu internet e intenta de nuevo.</div>';
+                    finalizarPedido(construirPedido(generarNumero(), cliente, null), false);
                 });
         } else {
             setTimeout(function () {
