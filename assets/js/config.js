@@ -8,15 +8,19 @@ window.CLINOVA_CONFIG = {
      Mientras esté vacío, la tienda funciona sola: usa catalogo.js y los
      pedidos se guardan en el navegador del cliente y se envían por WhatsApp.
 
-     Cuando la app esté lista, pon aquí la URL de su API, por ejemplo:
-       API_URL: 'https://app.clinova.com.gt/api/tienda.php'
+     Conectada al sistema CLINOVA (app.clinova.com.gt, repo servimedic):
+     el catálogo, las fotos, la existencia, los precios, las promociones y
+     los cupones se manejan en el módulo "Tienda en línea" del sistema, y
+     los pedidos llegan ahí mismo.
+     Si el sistema no responde, la tienda usa catalogo.js como respaldo y
+     el pedido se envía por WhatsApp como antes.
      La tienda llamará a:
        GET  API_URL?a=catalogo            → { categorias, productos }
        POST API_URL?a=pedido              → { ok, numero, total, ... }
        GET  API_URL?a=estado&numero=XXX   → { ok, estado }
        POST API_URL?a=cupon               → { ok, descuento, mensaje }
   ----------------------------------------------------------------------- */
-  API_URL: '',
+  API_URL: 'https://app.clinova.com.gt/api/tienda.php',
 
   /* --- WhatsApp ------------------------------------------------------- */
   WHATSAPP_PEDIDOS: '50259167747',      // recibe los pedidos de la tienda
@@ -51,8 +55,8 @@ window.CLINOVA_CONFIG = {
   ],
 
   /* --- Cupones ------------------------------------------------------------
-     Los cupones se validan en el servidor, así que el campo solo aparece
-     cuando API_URL está configurado.
+     Se crean en el sistema (Tienda en línea → Cupones) y se validan allí.
+     El campo solo aparece cuando API_URL está configurado.
   ----------------------------------------------------------------------- */
   CUPONES: true,
 
@@ -63,7 +67,7 @@ window.CLINOVA_CONFIG = {
   GALERIA_TOTAL: 90,
 
   /* --- Dominio público (para enlaces compartidos) ---------------------- */
-  SITIO: 'https://servimedic.com.gt'
+  SITIO: 'https://clinova.com.gt'
 };
 
 window.CLINOVA_DEPARTAMENTOS = [

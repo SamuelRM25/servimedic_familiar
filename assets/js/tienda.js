@@ -83,7 +83,8 @@
             body: opts.body ? JSON.stringify(opts.body) : undefined,
             signal: ctrl ? ctrl.signal : undefined
         }).then(function (r) {
-            return r.json().catch(function () { return { ok: false, error: 'Respuesta inválida del servidor' }; });
+            return r.json().catch(function () { return { ok: false, error: 'Respuesta inválida del servidor' }; })
+                .then(function (j) { if (j && typeof j === 'object') j._status = r.status; return j; });
         }).finally(function () { if (timer) clearTimeout(timer); });
     }
 
@@ -130,6 +131,21 @@
             '<rect x="38" y="156" width="44" height="3" rx="1.5" fill="#E3E8F1"/>' +
             '<rect x="36" y="74" width="5" height="105" rx="2.5" fill="#fff" opacity=".18"/>' +
             '</svg>';
+    }
+
+    // Foto del producto (subida desde el sistema) o, si no hay, la ilustración del frasco.
+    function fotoDe(prod, pres) { return (pres && pres.foto) || (prod && prod.foto) || ''; }
+    function media_(color, prod, pres) { return media(color, prod, pres); }
+    function media(color, prod, pres) {
+        var src = fotoDe(prod, pres);
+        if (src) return '<img class="p-photo" src="' + esc(src) + '" alt="' + esc(prod.nombre + (pres ? ' ' + pres.nombre : '')) + '" loading="lazy">';
+        return vial(color, pres ? pres.nombre : '', prod.corto || prod.nombre);
+    }
+    // Precio con el anterior tachado cuando hay promoción
+    function precioHTML(pr, mult) {
+        mult = mult || 1;
+        var antes = Number(pr.precio_antes || 0);
+        return (antes > Number(pr.precio) ? '<s class="price-old">' + moneyShort(antes * mult) + '</s> ' : '') + moneyShort(pr.precio * mult);
     }
 
     /* ------------------------------------------------------------------ */
@@ -394,16 +410,16 @@
             : '';
         return '<article class="p-card" style="--c:' + esc(color) + ';animation-delay:' + Math.min(i * 35, 420) + 'ms" data-prod="' + esc(p.id) + '">' +
             '<button class="p-media" data-act="open" data-prod="' + esc(p.id) + '" data-pres="' + esc(pr.id) + '" aria-label="Ver detalle de ' + esc(p.nombre) + '">' +
-            (p.etiqueta ? '<span class="p-badge">' + esc(p.etiqueta) + '</span>' : '') +
+            (p.etiqueta ? '<span class="p-badge' + (p.promo ? ' p-badge--promo' : '') + '">' + esc(p.etiqueta) + '</span>' : '') +
             (agotado ? '<span class="p-badge p-badge--out">Agotado</span>' : '') +
-            vial(color, pr.nombre, p.corto || p.nombre) + '</button>' +
+            media(color, p, pr) + '</button>' +
             '<div class="p-body">' +
             '<span class="p-cat">' + esc(cat.nombre || '') + '</span>' +
             '<button class="p-name" data-act="open" data-prod="' + esc(p.id) + '">' + esc(p.nombre) + '</button>' +
             '<span class="p-pres" data-role="pres">' + esc(pr.nombre) + '</span>' +
             variantes +
             '<span data-role="stock">' + avisoStock(pr) + '</span>' +
-            '<div class="p-foot"><span class="price" data-role="price">' + moneyShort(pr.precio) + '</span>' +
+            '<div class="p-foot"><span class="price" data-role="price">' + precioHTML(pr) + '</span>' +
             '<span data-role="buy">' + controlCompra(pr) + '</span></div>' +
             '</div></article>';
     }
@@ -459,13 +475,13 @@
             if (!p) return;
             var pr = presSeleccionada(p);
             card.querySelector('[data-role="buy"]').innerHTML = controlCompra(pr);
-            card.querySelector('[data-role="price"]').textContent = moneyShort(pr.precio);
+            card.querySelector('[data-role="price"]').innerHTML = precioHTML(pr);
             card.querySelector('[data-role="pres"]').textContent = pr.nombre;
             var media = card.querySelector('.p-media');
             if (media.getAttribute('data-pres') !== pr.id) {
                 var cat = S.catById[p.categoria] || {};
-                var svg = media.querySelector('svg');
-                if (svg) svg.outerHTML = vial(cat.color || '#1E88FF', pr.nombre, p.corto || p.nombre);
+                var actual = media.querySelector('svg, img.p-photo');
+                if (actual) actual.outerHTML = media_(cat.color || '#1E88FF', p, pr);
                 media.setAttribute('data-pres', pr.id);
             }
             card.querySelector('[data-role="stock"]').innerHTML = avisoStock(pr);
@@ -505,7 +521,7 @@
         if (fichaQty > disponible) fichaQty = Math.max(1, disponible);
         $('#productModalBody').innerHTML =
             '<div class="pm">' +
-            '<div class="pm-media" style="--c:' + esc(color) + '">' + vial(color, pr.nombre, p.corto || p.nombre) + '</div>' +
+            '<div class="pm-media' + (fotoDe(p, pr) ? ' has-photo' : '') + '" style="--c:' + esc(color) + '">' + media(color, p, pr) + '</div>' +
             '<div class="pm-info">' +
             '<span class="p-cat" style="--c:' + esc(color) + '">' + esc(cat.nombre || '') + (p.etiqueta ? ' · ' + esc(p.etiqueta) : '') + '</span>' +
             '<h3 id="pmTitle">' + esc(p.nombre) + '</h3>' +
@@ -513,7 +529,7 @@
             '<span class="pm-label">Presentación</span>' +
             '<div class="pm-options">' + p.presentaciones.map(function (x) {
                 return '<button class="pm-option' + (x.id === pr.id ? ' is-active' : '') + '" data-pm-pres="' + esc(x.id) + '"' + (stockDe(x) === 0 ? ' disabled' : '') + '>' +
-                    '<strong>' + esc(x.nombre) + (stockDe(x) === 0 ? ' — agotado' : '') + '</strong><span>' + moneyShort(x.precio) + '</span></button>';
+                    '<strong>' + esc(x.nombre) + (stockDe(x) === 0 ? ' — agotado' : '') + '</strong><span>' + precioHTML(x) + '</span></button>';
             }).join('') + '</div>' +
             avisoStock(pr) +
             (enCarrito ? '<span class="muted" style="font-size:.85rem"><i class="fas fa-bag-shopping"></i> Ya tienes ' + enCarrito + ' en el carrito</span>' : '') +
@@ -549,7 +565,7 @@
             var e = S.pres[l.pid];
             var max = maxQty(e.pres);
             return '<div class="cart-line">' +
-                '<div class="cart-thumb" style="--c:' + esc(e.cat.color) + '">' + vial(e.cat.color, e.pres.nombre, e.prod.corto || e.prod.nombre) + '</div>' +
+                '<div class="cart-thumb" style="--c:' + esc(e.cat.color) + '">' + media(e.cat.color, e.prod, e.pres) + '</div>' +
                 '<div class="cart-info"><strong>' + esc(e.prod.nombre) + '</strong><small>' + esc(e.pres.nombre) + '</small>' +
                 '<div class="cart-row"><div class="stepper stepper--light" data-pid="' + esc(l.pid) + '">' +
                 '<button data-act="dec" aria-label="Quitar uno"><i class="fas fa-minus"></i></button><span>' + l.qty + '</span>' +
@@ -613,7 +629,7 @@
         return '<h4>Resumen del pedido</h4>' +
             '<div class="co-items">' + S.cart.items.map(function (l) {
                 var e = S.pres[l.pid];
-                return '<div class="co-item"><div class="cart-thumb" style="--c:' + esc(e.cat.color) + '">' + vial(e.cat.color, e.pres.nombre, e.prod.corto || e.prod.nombre) + '<b>' + l.qty + '</b></div>' +
+                return '<div class="co-item"><div class="cart-thumb" style="--c:' + esc(e.cat.color) + '">' + media(e.cat.color, e.prod, e.pres) + '<b>' + l.qty + '</b></div>' +
                     '<div><strong>' + esc(e.prod.nombre) + '</strong><small>' + esc(e.pres.nombre) + '</small></div>' +
                     '<span>' + money(e.pres.precio * l.qty) + '</span></div>';
             }).join('') + '</div>' +
@@ -767,7 +783,12 @@
             api('pedido', { body: { items: items, cupon: S.cupon ? S.cupon.codigo : '', cliente: cliente, nota: S.cart.nota, website: d.hp } })
                 .then(function (r) {
                     fin();
-                    if (!r || !r.ok) {
+                    // Si el sistema falla (error del servidor), el pedido no se pierde: sale por WhatsApp
+                    if (!r || (!r.ok && (!r._status || r._status >= 500))) {
+                        finalizarPedido(construirPedido(generarNumero(), cliente, null), false);
+                        return;
+                    }
+                    if (!r.ok) {
                         $('#coAlert').innerHTML = '<div class="form-alert">' + esc((r && (r.error || r.mensaje)) || 'No pudimos registrar tu pedido. Intenta de nuevo.') + '</div>';
                         if (r && r.recargar) cargarCatalogo().then(function () { sanearCarrito(true); renderTienda(); $('#coSummary').innerHTML = resumenHTML(); });
                         return;
@@ -775,8 +796,9 @@
                     finalizarPedido(construirPedido(r.numero || generarNumero(), cliente, r), true);
                 })
                 .catch(function () {
+                    // Sin conexión con el sistema: se envía por WhatsApp como antes
                     fin();
-                    $('#coAlert').innerHTML = '<div class="form-alert">No hay conexión con el servidor. Revisa tu internet e intenta de nuevo.</div>';
+                    finalizarPedido(construirPedido(generarNumero(), cliente, null), false);
                 });
         } else {
             setTimeout(function () {
@@ -1304,7 +1326,26 @@
             renderTienda();
             actualizarCarritoUI(false);
             enlacesDirectos();
+            if (apiOn()) setInterval(refrescarCatalogo, 90000);
         });
+        document.addEventListener('visibilitychange', function () { if (!document.hidden && apiOn()) refrescarCatalogo(); });
+    }
+
+    // Vuelve a pedir el catálogo para que existencias y precios estén al día.
+    var ultimoRefresco = Date.now();
+    function refrescarCatalogo() {
+        if (Date.now() - ultimoRefresco < 30000 || S.enviando) return;
+        ultimoRefresco = Date.now();
+        api('catalogo').then(function (r) {
+            if (!r || !r.productos) return;
+            var antes = JSON.stringify([S.categorias, S.productos]);
+            setCatalogo(r);
+            if (antes === JSON.stringify([S.categorias, S.productos])) return;
+            sanearCarrito(true);
+            renderCategorias();
+            renderTienda();
+            actualizarCarritoUI(false);
+        }).catch(function () { });
     }
 
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar);
