@@ -24,8 +24,8 @@ window.CLINOVA_CONFIG = {
 
   /* --- WhatsApp ------------------------------------------------------- */
   WHATSAPP_PEDIDOS: '50259167747',      // recibe los pedidos de la tienda
-  WHATSAPP_CITAS: '50250525292',
-  WHATSAPP_SUEROTERAPIA: '50247217618',
+  WHATSAPP_CITAS: '50234049600',
+  WHATSAPP_SUEROTERAPIA: '50259152494',
 
   /* --- Datos de contacto (pie de página) ------------------------------- */
   TELEFONOS: ['3404-9600', '5915-2494'],
